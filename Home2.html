@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stackly Ticketing Tool</title>
+
+<style>
+/* RESET */
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Poppins",sans-serif;
+}
+
+body{
+  background:#f4f9ff;
+  padding-top:40px;  /* FIX: NAVBAR SPACE */
+  margin-top: 40px;
+}
+
+/* ================= LOADER ================= */
+#loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: indianred;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  z-index: 9999;
+  animation: fadeOut 1.2s ease 1s forwards;
+}
+
+.loader-content {
+  text-align: center;
+  position: relative;
+}
+
+.pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite ease-in-out;
+  z-index: 1;
+}
+
+#loader p {
+  color: white;
+  margin-top: 15px;
+  font-size: 1.2rem;
+  letter-spacing: 1px;
+  animation: fadeText 3s infinite alternate;
+}
+
+/* ANIMATIONS */
+@keyframes pulse {
+  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.7; }
+  70% { transform: translate(-50%, -50%) scale(1.3); opacity: 0.2; }
+  100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.7; }
+}
+
+@keyframes fadeText {
+  from { opacity: 0.5; }
+  to   { opacity: 1; }
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+
+/* ================= NAVBAR ANIMATED ================= */
+.navbar{
+  width:100%;
+  background: linear-gradient(90deg, #4b2cff, #885cff, #c56ffd);
+  color:#fff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 20px;
+  position:fixed;
+  top:0;
+  left:0;
+  z-index:9999;
+  box-shadow:0 4px 25px rgba(0,0,0,0.25);
+
+  transform: translateY(-40px);
+  opacity:0;
+  animation: navbarDrop 0.8s ease forwards;
+}
+
+@keyframes navbarDrop {
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* LOGO animation */
+.logo-area img{
+  height:50px;
+  width:auto;
+  opacity:0;
+  animation: logoFade 1s ease 0.4s forwards;
+}
+
+@keyframes logoFade {
+  from { transform: scale(0.6); opacity:0; }
+  to   { transform: scale(1); opacity:1; }
+}
+
+/* DESKTOP MENU */
+.nav-menu{
+  display:flex;
+  gap:25px;
+  list-style:none;
+}
+
+.nav-menu li a{
+  color:white;
+  text-decoration:none;
+  font-size:16px;
+  padding:8px 12px;
+  border-radius:8px;
+  transition:.3s;
+}
+
+/* GLOW HOVER */
+.nav-menu li a:hover{
+  background:#ffffff26;
+  box-shadow:0 0 10px #ffffff77;
+  transform: translateY(-3px);
+}
+
+/* DROPDOWN */
+.dropdown{
+  position:relative;
+}
+
+.dropdown-menu{
+  position:absolute;
+  top:42px;
+  left:0;
+  background:#0b2447;
+  width:160px;
+  border-radius:8px;
+  list-style:none;
+  padding:10px 0;
+  border:1px solid rgba(255,255,255,0.2);
+  display:none;
+  animation: dropFade .35s ease;
+}
+
+@keyframes dropFade {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.dropdown.open .dropdown-menu{
+  display:block;
+}
+
+/* HAMBURGER */
+.hamburger{
+  display:none;
+  flex-direction:column;
+  gap:5px;
+  cursor:pointer;
+  opacity:0;
+  animation: fadeIn 1s ease 0.5s forwards;
+}
+
+@keyframes fadeIn {
+  to { opacity:1; }
+}
+
+.hamburger span{
+  width:28px;
+  height:3px;
+  background:white;
+  border-radius:4px;
+  transition:.3s;
+}
+
+/* MOBILE MENU */
+@media(max-width:768px){
+
+  .hamburger{
+    display:flex;
+  }
+
+  .nav-menu{
+    position:fixed;
+    top:70px;
+    right:-100%;
+    width:260px;
+    background:#0b2447;
+    height:calc(100vh - 70px);
+    flex-direction:column;
+    padding-top:15px;
+    padding-bottom:30px;
+    box-shadow:-4px 0 18px rgba(0,0,0,0.3);
+    transition:0.4s ease;
+  }
+
+  .nav-menu.active{
+    right:0;
+  }
+
+  .nav-menu li{
+    width:100%;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    opacity:0;
+    animation: slideIn 0.6s ease forwards;
+  }
+
+  @keyframes slideIn {
+    0% { transform:translateX(50px); opacity:0; }
+    100% { transform:translateX(0); opacity:1; }
+  }
+
+  .nav-menu li a{
+    display:block;
+    width:100%;
+    padding:15px 8px;
+    font-size:18px;
+  }
+
+  .dropdown-menu{
+    position:relative;
+    width:100%;
+    border-radius:0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== LOADER ===== -->
+<div id="loader">
+  <div class="loader-content">
+    <div class="pulse-ring"></div>
+    <p>Loading Stackly...</p>
+  </div>
+</div>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar">
+
+  <div class="logo-area">
+    <img src="Screenshot (7) (1) (1).webp" alt="Logo">
+  </div>
+
+ <ul class="nav-menu" id="navMenu">
+
+  <li class="dropdown">
+    <a href="#" class="dropdown-btn">Home ▾</a>
+    <ul class="dropdown-menu">
+      <li><a href="index.html">Home 1</a></li>
+      <li><a href="Home2.html">Home 2</a></li>
+    </ul>
+  </li>
+
+  <li><a href="trending.html">Trending</a></li>
+  <li><a href="orderpayment.html">Payments</a></li>
+  <li><a href="about.html">About</a></li>
+  <li><a href="blog.html">Blog</a></li>
+  <li><a href="contact.html">Contact</a></li>
+ 
+<li><a href="signup1.html">Signin</a></li>
+
+</ul>
+
+  <div class="hamburger" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+
+</nav>
+
+<!-- ================= JS ================= -->
+<script>
+/* MOBILE MENU TOGGLE */
+const hamburger = document.getElementById("hamburger");
+const navMenu = document.getElementById("navMenu");
+
+hamburger.addEventListener("click", () => {
+  navMenu.classList.toggle("active");
+});
+
+/* DROPDOWNS OPEN */
+document.querySelectorAll(".dropdown-btn").forEach(btn => {
+  btn.addEventListener("click", function(e){
+    e.preventDefault();
+    this.parentElement.classList.toggle("open");
+  });
+});
+</script>
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stackly Social | Home</title>
+
+<style>
+/* RESET */
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:"Poppins",sans-serif;
+}
+
+/* BODY */
+body{
+  background:#050816;
+  color:#e5e7eb;
+  min-height:100vh;
+}
+
+/* PAGE WRAPPER */
+.page{
+  max-width:1200px;
+  margin:0 auto;
+  padding:16px 10px 40px;
+}
+
+/* TOP BAR (not nav bar – just page header) */
+.top-bar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+}
+.logo{
+  font-size:22px;
+  font-weight:800;
+  background:linear-gradient(135deg,#ec4899,#8b5cf6,#22d3ee);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+.search-box{
+  flex:1;
+  max-width:380px;
+  margin:0 10px;
+}
+.search-box input{
+  width:100%;
+  padding:9px 11px;
+  border-radius:999px;
+  border:none;
+  outline:none;
+  background:#020617;
+  color:#e5e7eb;
+  font-size:13px;
+  border:1px solid rgba(148,163,184,0.6);
+}
+.top-icons{
+  display:flex;
+  gap:8px;
+  font-size:16px;
+}
+
+/* LAYOUT */
+.layout{
+  display:grid;
+  grid-template-columns:260px minmax(0,1.8fr) 280px;
+  gap:18px;
+}
+@media(max-width:980px){
+  .layout{
+    grid-template-columns:1fr 1.3fr;
+  }
+  .right-col{
+    grid-column:1 / -1;
+  }
+}
+@media(max-width:700px){
+  .layout{
+    grid-template-columns:1fr;
+  }
+}
+
+/* CARD BASE */
+.card{
+  background:#020617;
+  border-radius:18px;
+  padding:14px;
+  border:1px solid rgba(30,64,175,0.6);
+  box-shadow:0 14px 35px rgba(0,0,0,0.65);
+}
+
+/* LEFT COLUMN – PROFILE + CATEGORIES */
+.left-col .profile-mini{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+}
+.avatar-circle{
+  height:48px;width:48px;
+  border-radius:50%;
+  background:conic-gradient(from 180deg,#ec4899,#8b5cf6,#22d3ee,#ec4899);
+  padding:2px;
+}
+.avatar-inner{
+  height:100%;width:100%;
+  border-radius:50%;
+  background:#020617;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+}
+.profile-mini h3{
+  font-size:15px;
+}
+.profile-mini span{
+  font-size:11px;
+  color:#9ca3af;
+}
+
+/* categories */
+.category-list{
+  margin-top:8px;
+}
+.category-title{
+  font-size:13px;
+  color:#9ca3af;
+  margin-bottom:6px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+.category-chip{
+  display:inline-block;
+  padding:5px 10px;
+  margin:3px;
+  border-radius:999px;
+  font-size:12px;
+  cursor:pointer;
+  background:#0f172a;
+  border:1px solid rgba(148,163,184,0.7);
+}
+.category-chip.active{
+  background:linear-gradient(135deg,#ec4899,#8b5cf6);
+  border:none;
+}
+
+/* CENTER COLUMN – STORIES + FEED + PHOTO GRID */
+.story-row{
+  display:flex;
+  gap:12px;
+  overflow-x:auto;
+  padding-bottom:6px;
+  margin-bottom:10px;
+}
+.story-row::-webkit-scrollbar{height:4px;}
+.story-item{
+  text-align:center;
+}
+.story-ring{
+  height:60px;width:60px;
+  border-radius:50%;
+  padding:2px;
+  background:conic-gradient(from 180deg,#f97316,#ec4899,#8b5cf6,#f97316);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.story-inner{
+  height:100%;width:100%;
+  border-radius:50%;
+  background:#020617;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:22px;
+}
+.story-item p{
+  margin-top:4px;
+  font-size:11px;
+  color:#9ca3af;
+}
+
+/* POST CARD */
+.post-card{
+  margin-top:6px;
+  margin-bottom:14px;
+  border-radius:16px;
+  overflow:hidden;
+  background:#020617;
+  border:1px solid rgba(55,65,81,0.8);
+}
+.post-header{
+  padding:10px 12px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.post-header .ph-avatar{
+  height:36px;width:36px;
+  border-radius:50%;
+  background:#64748b;
+  display:flex;align-items:center;justify-content:center;
+}
+.post-header h4{
+  font-size:14px;
+}
+.post-header span{
+  font-size:11px;
+  color:#9ca3af;
+}
+.post-media{
+  height:220px;
+  background:linear-gradient(135deg,#4f46e5,#ec4899);
+}
+.post-body{
+  padding:10px 12px 12px;
+  font-size:13px;
+}
+.post-actions{
+  font-size:18px;
+  display:flex;
+  gap:12px;
+  margin-top:6px;
+}
+
+/* PHOTO GRID (ENTERTAINMENT) */
+.photo-section-title{
+  font-size:14px;
+  margin:4px 2px 6px;
+  font-weight:600;
+}
+.photo-filter-row{
+  margin-bottom:8px;
+}
+.photo-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+}
+@media(max-width:700px){
+  .photo-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+.photo-tile{
+  position:relative;
+  height:0;
+  padding-bottom:100%;
+  border-radius:12px;
+  overflow:hidden;
+  background-size:cover;
+  background-position:center;
+  cursor:pointer;
+}
+.photo-tile::after{
+  content:attr(data-views) " views";
+  position:absolute;
+  left:6px;
+  bottom:6px;
+  font-size:10px;
+  padding:3px 6px;
+  border-radius:999px;
+  background:rgba(15,23,42,0.85);
+}
+/* POST MEDIA IMAGE FIT */
+.post-media{
+  width: 100%;
+  height: 260px;
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 12px 0;
+  display: flex;
+}
+
+/* IMAGE STYLE */
+.post-media img{
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* PERFECT FIT */
+  border-radius: 16px;
+  display: block;
+}
+
+/* PHOTO GRID (IF MULTIPLE IMAGES) */
+.post-grid{
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 10px;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.post-grid img{
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* MOBILE FIX */
+@media(max-width:600px){
+  .post-media{
+    height: 200px;
+  }
+  .post-grid img{
+    height: 140px;
+  }
+}
+
+/* RIGHT COLUMN – NEWS / TRENDS */
+.right-col .card{
+  margin-bottom:12px;
+}
+.news-item{
+  padding:8px 0;
+  border-bottom:1px solid rgba(30,64,175,0.4);
+}
+.news-item:last-child{
+  border-bottom:none;
+}
+.news-item small{
+  font-size:11px;
+  color:#9ca3af;
+}
+.news-item strong{
+  font-size:13px;
+}
+
+/* SMALL BADGE */
+.badge{
+  display:inline-block;
+  font-size:11px;
+  padding:3px 7px;
+  border-radius:999px;
+  background:rgba(34,197,94,0.15);
+  color:#4ade80;
+  border:1px solid rgba(34,197,94,0.6);
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="logo">Stackly Social</div>
+
+   
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <div class="layout">
+
+    <!-- LEFT COLUMN -->
+    <aside class="left-col">
+      <div class="card">
+        <div class="profile-mini">
+          <div class="avatar-circle">
+            <div class="avatar-inner">P</div>
+          </div>
+          <div>
+            <h3>pavan_stackly</h3>
+            <span>Entertainment • UI Creator</span>
+          </div>
+        </div>
+
+        <div class="category-list">
+      <a href="4041.html"> <div class="category-title">Entertainment Filters</div></a>
+      <a href="4041.html"> <span class="category-chip active" data-filter="all">All</span></a>
+     <a href="4041.html"><span class="category-chip" data-filter="movies">Movies</span></a>
+      <a href="4041.html"><span class="category-chip" data-filter="music">Music</span></a>
+      <a href="4041.html"><span class="category-chip" data-filter="gaming">Gaming</span></a>
+     <a href="4041.html"><span class="category-chip" data-filter="sports">Sports</span></a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN -->
+    <main class="center-col">
+
+      <!-- STORIES + FEED + GRID -->
+      <section class="card">
+
+        <!-- STORIES -->
+        <div class="story-row">
+          <div class="story-item">
+            <div class="story-ring">
+              <div class="story-inner">+</div>
+            </div>
+            <p>Your Story</p>
+          </div>
+          <div class="story-item">
+            <div class="story-ring">
+              <div class="story-inner">A</div>
+            </div>
+            <p>Alex</p>
+          </div>
+          <div class="story-item">
+            <div class="story-ring">
+              <div class="story-inner">S</div>
+            </div>
+            <p>Sarah</p>
+          </div>
+          <div class="story-item">
+            <div class="story-ring">
+              <div class="story-inner">D</div>
+            </div>
+            <p>David</p>
+          </div>
+          <div class="story-item">
+            <div class="story-ring">
+              <div class="story-inner">E</div>
+            </div>
+            <p>Emma</p>
+          </div>
+        </div>
+
+        <!-- POST 1 -->
+        <article class="post-card">
+          <div class="post-header">
+            <div class="ph-avatar">M</div>
+            <div>
+              <h4>Movie Mania</h4>
+              <span>New trailer just dropped · 2h ago</span>
+            </div>
+          </div>
+          
+        </article>
+
+        <!-- ADDING IMAGE -->
+  <div class="post-media">
+    <img src="feed3.webp" alt="Gaming Tournament">
+  </div>
+
+  <div class="post-body">
+    <strong>@gamersquad</strong> Grand finals tonight at 8PM IST 🎮🔥  
+    <div class="post-actions"> <a href="4041.html">❤️</a> <a href="4041.html">💬</a> <a href="4041.html">📤</a> <a href="4041.html"> 🔖</div></a>
+  </div>
+
+  <!-- ADDING IMAGE -->
+  <div class="post-media">
+    <img src="pavan1.webp" alt="Gaming Tournament">
+  </div>
+
+  <div class="post-body">
+    <strong>@gamersquad</strong> Grand finals tonight at 8PM IST 🎮🔥  
+    <div class="post-actions"><a href="4041.html">❤️</a> <a href="4041.html">💬</a> <a href="4041.html">📤</a> <a href="4041.html"> 🔖</div></a>
+  </div>
+  <!-- ADDING IMAGE -->
+  <div class="post-media">
+    <img src="pavan2.webp" alt="Gaming Tournament">
+  </div>
+
+  <div class="post-body">
+    <strong>@gamersquad</strong> Grand finals tonight at 8PM IST 🎮🔥  
+    <div class="post-actions"><a href="4041.html">❤️</a> <a href="4041.html">💬</a> <a href="4041.html">📤</a> <a href="4041.html"> 🔖</div></a>
+  </div>
+  <!-- ADDING IMAGE -->
+  <div class="post-media">
+    <img src="post16.webp" alt="Gaming Tournament">
+  </div>
+
+  <div class="post-body">
+    <strong>@gamersquad</strong> Grand finals tonight at 8PM IST 🎮🔥  
+    <div class="post-actions"><a href="4041.html">❤️</a> <a href="4041.html">💬</a> <a href="4041.html">📤</a> <a href="4041.html"> 🔖</div></a>
+  </div>
+  <!-- ADDING IMAGE -->
+  <div class="post-media">
+    <img src="post17.webp" alt="Gaming Tournament">
+  </div>
+
+  <div class="post-body">
+    <strong>@gamersquad</strong> Grand finals tonight at 8PM IST 🎮🔥  
+    <div class="post-actions"><a href="4041.html">❤️</a> <a href="4041.html">💬</a> <a href="4041.html">📤</a> <a href="4041.html"> 🔖</div></a>
+  </div>
+</article>
+
+        </article>
+
+        <!-- PHOTO GRID TITLE -->
+        <div class="photo-section-title">Entertainment Photo Grid</div>
+
+        <!-- FILTER (works with left chips too) -->
+        <div class="photo-filter-row">
+          <small style="color:#9ca3af;">Tap categories on left to filter the grid.</small>
+        </div>
+
+        <!-- PHOTO GRID -->
+        <div class="photo-grid" id="photoGrid">
+          <!-- Movies -->
+          <div class="photo-tile" data-category="movies" data-views="89K"
+            style="background-image:url('pavan1.webp');"></div>
+
+          <div class="photo-tile" data-category="movies" data-views="45K"
+            style="background-image:url('pavan2.webp');"></div>
+
+          <!-- Music -->
+          <div class="photo-tile" data-category="music" data-views="72K"
+            style="background-image:url('pavan3.webp');"></div>
+
+          <div class="photo-tile" data-category="music" data-views="39K"
+            style="background-image:url('pavan4.webp');"></div>
+
+          <!-- Gaming -->
+          <div class="photo-tile" data-category="gaming" data-views="62K"
+            style="background-image:url('post.5.webp');"></div>
+
+          <div class="photo-tile" data-category="gaming" data-views="58K"
+            style="background-image:url('post.5.webp');"></div>
+
+          <!-- Sports -->
+          <div class="photo-tile" data-category="sports" data-views="51K"
+            style="background-image:url('post2.webp');"></div>
+
+          <div class="photo-tile" data-category="sports" data-views="34K"
+            style="background-image:url('post4.webp');"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- RIGHT COLUMN (NEWS + TRENDS) -->
+    <aside class="right-col">
+      <section class="card">
+        <div class="flex-between">
+          <h3 style="font-size:14px;">Trending News</h3>
+          <span class="badge">Live</span>
+        </div>
+
+        <div class="news-item">
+          <small>Entertainment · 10 min ago</small><br>
+          <strong>Stackly Social crosses 1M daily active users.</strong>
+        </div>
+
+        <div class="news-item">
+          <small>Movies · 35 min ago</small><br>
+          <strong>New sci-fi blockbuster sets opening weekend record.</strong>
+        </div>
+
+        <div class="news-item">
+          <small>Music · 1 hr ago</small><br>
+          <strong>Global DJ drops surprise album tonight.</strong>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="font-size:14px;margin-bottom:6px;">Suggested Channels</h3>
+        <div class="news-item">
+          <strong>🎬 CineVerse</strong><br>
+          <small>Daily reviews & trailers.</small>
+        </div>
+        <div class="news-item">
+          <strong>🎧 NightBeat FM</strong><br>
+          <small>Lo-fi + EDM mix 24/7.</small>
+        </div>
+        <div class="news-item">
+          <strong>🎮 PixelArena</strong><br>
+          <small>Esports, highlights, clips.</small>
+        </div>
+      </section>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+// CATEGORY FILTER for photo grid
+const chips = document.querySelectorAll('.category-chip');
+const tiles = document.querySelectorAll('.photo-tile');
+
+chips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    // active styling
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+
+    const filter = chip.getAttribute('data-filter');
+
+    tiles.forEach(tile => {
+      const cat = tile.getAttribute('data-category');
+      if(filter === 'all' || cat === filter){
+        tile.style.display = 'block';
+      } else {
+        tile.style.display = 'none';
+      }
+    });
+  });
+});
+</script>
+
+</body>
+</html>
+
+<style>
+/* ================= FOOTER START ================= */
+
+footer{
+ background: linear-gradient(180deg, #1e1e3f, #342e6a, #4e2b8c);
+
+
+  color:#fff;
+  padding:70px 6%;
+  margin-top:80px;
+  position:relative;
+  overflow:hidden;
+  font-family:"Poppins",sans-serif;
+}
+
+/* Soft glow */
+footer::before{
+  content:"";
+  position:absolute;
+  top:-120px;
+  left:0;
+  width:120%;
+  height:220px;
+ 
+}
+
+
+/* GRID LAYOUT FIXED */
+.footer-container{
+  max-width:1200px;
+  margin:auto;
+  display:grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap:50px;
+  position:relative;
+  z-index:2;
+}
+
+/* LEFT */
+.footer-left img{
+  height:58px;
+  margin-bottom:12px;
+  object-fit:contain;
+}
+
+.footer-left p{
+  opacity:0.85;
+  margin:12px 0 18px;
+  line-height:1.6;
+  font-size:14px;
+  max-width:280px;
+}
+
+/* SOCIAL ICONS */
+.social-icons{
+  display:flex;
+  gap:14px;
+  margin-top:12px;
+}
+.social-icons a{
+  height:42px;width:42px;
+  border-radius:50%;
+  background:#ffffff20;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  transition:.3s;
+}
+.social-icons a:hover{
+  background:#00eaff;
+  transform:translateY(-6px) scale(1.1);
+}
+.social-icons img{
+  height:20px;width:20px;
+}
+
+/* CENTER LINKS */
+.footer-links h3,
+.footer-contact h3{
+  margin-bottom:16px;
+  font-size:22px;
+  color:#00eaff;
+}
+
+.footer-links a{
+  display:block;
+  text-decoration:none;
+  color:#cbd5e1;
+  margin:6px 0;
+  font-size:15px;
+  transition:.3s;
+}
+.footer-links a:hover{
+  transform:translateX(6px);
+  color:#00eaff;
+}
+
+/* RIGHT CONTACT */
+.footer-contact p{
+  margin:6px 0;
+  opacity:.9;
+  font-size:15px;
+}
+
+/* SUBSCRIBE */
+.subscribe-box{
+  margin-top:16px;
+  display:flex;
+  width:100%;
+  max-width:320px;
+}
+.subscribe-box input{
+  flex:1;
+  padding:12px 14px;
+  background:#ffffff12;
+  border:none;
+  border-radius:6px 0 0 6px;
+  color:white;
+  outline:none;
+}
+.subscribe-box button{
+  padding:12px 20px;
+  background:#00eaff;
+  border:none;
+  color:#001;
+  font-weight:700;
+  border-radius:0 6px 6px 0;
+  cursor:pointer;
+}
+
+/* BOTTOM COPYRIGHT */
+.footer-bottom{
+  text-align:center;
+  margin-top:40px;
+  padding-top:18px;
+  border-top:1px solid #1e293b;
+  opacity:.8;
+  font-size:14px;
+}
+
+/* MOBILE VIEW FIX */
+/* MOBILE VIEW FIX */
+@media(max-width:900px){
+  
+  .footer-container{
+    grid-template-columns:1fr;
+    gap:45px;
+    text-align:center;
+  }
+
+  /* Left section */
+  .footer-left p{
+    margin:auto;
+  }
+
+  .social-icons{
+    justify-content:center;
+  }
+
+  /* QUICK LINKS */
+  .footer-links{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;   /* center block */
+  }
+
+  .footer-links h3{
+    text-align:center;
+    width:100%;
+  }
+
+  .footer-links a{
+    width:100%;
+    max-width:220px;      /* keeps good width */
+    text-align:start;     /* TEXT LEFT */
+    margin:4px 0;
+    padding-left:0;
+    margin-left: 130px;
+  }
+
+  /* Contact section */
+  .footer-contact{
+    text-align:center;
+  }
+
+  /* Subscribe input responsiveness */
+  .subscribe-box{
+    flex-direction:column;
+    max-width:none;
+  }
+  .subscribe-box input{
+    width:100%;
+    border-radius:6px;
+    margin-bottom:10px;
+  }
+  .subscribe-box button{
+    width:100%;
+    border-radius:6px;
+  }
+}
+
+</style>
+
+<footer>
+  <div class="footer-container">
+
+    <!-- LEFT -->
+    <div class="footer-left">
+      <img src="Screenshot (7) (1) (1).webp" alt="Company Logo">
+      <p>Welcome to Stackly Social Media—where moments become memories and explore a warm community filled with creativity, positivity, and real stories..</p>
+
+      <div class="social-icons">
+        <a href="4041.html"><img src="facebook.webp" alt="Facebook"></a>
+        <a href="4041.html"><img src="twitter-logo.webp" alt="Twitter"></a>
+        <a href="4041.html"><img src="linkedin.webp" alt="LinkedIn"></a>
+        <a href="4041.html"><img src="instagram.webp" alt="Instagram"></a>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="footer-links">
+      <h3>Quick Links</h3>
+      <a href="Home2.html">Home</a>
+      <a href="trending.html">Trending</a>
+      <a href="orderpayment.html">Payments</a>
+      <a href="about.html">About</a>
+      <a href="blog.html">Blog</a>
+      <a href="contact.html">Contact</a>
+      <a href="signup1.html">Signup</a>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="footer-contact">
+      <h3>Contact Us</h3>
+      <p>📍 Bengaluru, Karnataka</p>
+      <p>📞 +91 98765 43210</p>
+      <p>✉ support@stacklymedia.com</p>
+
+      <form action="4041.html" method="get" class="subscribe-box">
+        <input type="email" name="email" placeholder="Enter your email" required>
+        <button type="submit">Join</button>
+      </form>
+    </div>
+
+  </div>
+
+  <p class="footer-bottom">© 2025 Stackly Social Media. All Rights Reserved.</p>
+</footer>
+
+<!-- ================= FOOTER END ================= -->
